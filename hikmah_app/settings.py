@@ -149,6 +149,8 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+
+
 # SECRET_KEY = config('SECRET_KEY')
 SECRET_KEY = os.environ.get('SECRET_KEY')
 
@@ -156,7 +158,13 @@ SECRET_KEY = os.environ.get('SECRET_KEY')
 DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 't')
 
 database_url = config('DATABASE_URL', default=None)
+
+DATABASES = {
+    "default": dj_database_url.parse(database_url)
+}
+
 DATABASES["default"] = dj_database_url.parse(database_url)
+
 
 ALLOWED_HOSTS = ['*']
 
@@ -211,6 +219,8 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'hikmah_app.wsgi.application'
+
+
 
 # DATABASES = {
 #     'default': {
