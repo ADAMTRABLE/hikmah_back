@@ -1,0 +1,106 @@
+# from rest_framework.serializers import ModelSerializer,SerializerMethodField,ValidationError
+# from rest_framework import serializers
+# from . models import CustomUser, Resource
+# from django.contrib.contenttypes.models import ContentType
+
+
+# class UserSerializer(ModelSerializer):
+#     class Meta:
+#         model = CustomUser
+#         fields = "__all__"
+
+
+
+# class ResourceSerializer(serializers.ModelSerializer):
+#     model = serializers.CharField(write_only=True)  # new simplified field
+#     object_id = serializers.IntegerField()
+
+#     class Meta:
+#         model = Resource
+#         fields = [
+#             'id', 'title', 'url', 'resource_format', 'position',
+#             'model', 'object_id', 'created_at'
+#         ]
+#         read_only_fields = ['id', 'created_at']
+
+#     def create(self, validated_data):
+#         model_name = validated_data.pop('model')
+#         try:
+#             content_type = ContentType.objects.get(model=model_name)
+#         except ContentType.DoesNotExist:
+#             raise serializers.ValidationError({'model': f'Model \"{model_name}\" does not exist.'})
+
+#         validated_data['content_type'] = content_type
+#         return super().create(validated_data)
+
+from rest_framework import serializers
+from rest_framework.serializers import ModelSerializer
+from django.contrib.contenttypes.models import ContentType
+
+from .models import CustomUser, Resource
+
+
+class UserSerializer(ModelSerializer):
+    password = serializers.CharField(write_only=True, required=True, min_length=8)
+
+    class Meta:
+        model = CustomUser
+        fields = [
+            'id', 'username', 'email', 'first_name', 'last_name',
+            'other_name', 'gender', 'contact', 'country_code',
+            'location', 'date_of_birth',
+            'is_subscribed', 'is_staff', 'is_active', 'date_joined',
+            'password',
+        ]
+        read_only_fields = ['id', 'date_joined']
+
+    def create(self, validated_data):
+        password = validated_data.pop('password')
+        user = CustomUser(**validated_data)
+        user.set_password(password)
+        user.save()
+        return user
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop('password', None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        return instance
+
+
+class RegisterSerializer(UserSerializer):
+    """
+    Used only for public self-registration. Requires the fields we rely on
+    for future subscriptions/marketing (email, contact, location, date_of_birth)
+    even though they stay optional for admin-created accounts via UserSerializer.
+    """
+    email = serializers.EmailField(required=True)
+    contact = serializers.CharField(required=True, max_length=25)
+    location = serializers.CharField(required=True, max_length=150)
+    date_of_birth = serializers.DateField(required=True)
+
+
+class ResourceSerializer(serializers.ModelSerializer):
+    model = serializers.CharField(write_only=True)
+    object_id = serializers.IntegerField()
+
+    class Meta:
+        model = Resource
+        fields = [
+            'id', 'title', 'url', 'resource_format', 'position',
+            'model', 'object_id', 'created_at',
+        ]
+        read_only_fields = ['id', 'created_at']
+
+    def create(self, validated_data):
+        model_name = validated_data.pop('model')
+        try:
+            content_type = ContentType.objects.get(model=model_name)
+        except ContentType.DoesNotExist:
+            raise serializers.ValidationError({'model': f'Model "{model_name}" does not exist.'})
+        validated_data['content_type'] = content_type
+        return super().create(validated_data)
+
