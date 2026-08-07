@@ -186,6 +186,11 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Cloudinary is only used for MEDIA files here (course covers, library
+    # uploads, etc), not static files — so django.contrib.staticfiles must
+    # come first. See the STORAGES setting below.
+    'cloudinary_storage',
+    'cloudinary',
 ]
 
 MIDDLEWARE = [
@@ -252,6 +257,26 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+# ── Media storage (course covers, library submissions, etc.) ──────────
+# Render's disk is ephemeral, so anything saved to MEDIA_ROOT at runtime
+# disappears on the next deploy/restart. To fix that, uploaded files are
+# stored on Cloudinary instead whenever CLOUDINARY_URL is configured
+# (e.g. in Render's environment variables — paste the value shown on your
+# Cloudinary dashboard as-is: cloudinary://<api_key>:<api_secret>@<cloud_name>).
+#
+# Locally, if CLOUDINARY_URL isn't set, this falls back to Django's normal
+# local-disk storage (MEDIA_ROOT above) so development still works without
+# needing Cloudinary credentials.
+if os.environ.get('CLOUDINARY_URL'):
+    STORAGES = {
+        'default': {
+            'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

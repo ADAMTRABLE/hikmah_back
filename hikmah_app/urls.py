@@ -37,5 +37,9 @@ urlpatterns = [
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Serve uploaded media (course covers, library submissions, etc.) regardless of
+# DEBUG. WhiteNoise (added in MIDDLEWARE) only serves STATIC_ROOT, not
+# MEDIA_ROOT, so without this, uploaded files 404 in production even though
+# they exist on disk. This isn't the most performant way to serve media at
+# scale, but for this app's traffic it's fine — and it beats a 404.
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
