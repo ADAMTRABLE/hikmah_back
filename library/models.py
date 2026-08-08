@@ -1,6 +1,7 @@
 from django.db import models
 from core.models import CustomUser, Resource
 from core.models import TimeStamp
+from core.storage import raw_upload_storage
 from django.contrib.contenttypes.fields import GenericRelation
 
 # Create your models here.
@@ -120,7 +121,7 @@ class LibrarySubmission(TimeStamp):
     resource_category = models.CharField(max_length=20, choices=LIBRARY_CATEGORY_CHOICES)
     resource_description = models.TextField()
 
-    file = models.FileField(upload_to='library_submissions/', blank=True, null=True)
+    file = models.FileField(upload_to='library_submissions/', blank=True, null=True, storage=raw_upload_storage)
 
     contact_email = models.EmailField()
     contact_phone = models.CharField(max_length=30, blank=True)
