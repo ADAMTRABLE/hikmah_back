@@ -82,6 +82,7 @@ class SubmissionPublishWorkflowTests(APITestCase):
         )
 
     def test_public_creation_always_starts_pending_even_if_status_is_spoofed(self):
+        self.client.force_authenticate(user=self.admin)
         res = self.client.post(reverse('library-submission-list-create'), {
             'resource_title': 'Sneaky', 'resource_author': 'X', 'resource_type': 'article',
             'resource_category': 'Fiqh', 'resource_description': 'd', 'contact_email': 'x@example.com',

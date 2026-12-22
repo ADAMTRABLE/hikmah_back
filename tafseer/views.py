@@ -1,7 +1,8 @@
+from core.permissions import IsAdminOrReadOnly, AuthReadAdminWrite, PostAnyoneReadAdmin, PostUserReadAdmin
 from django.shortcuts import render
 
 # Create your views here.
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status
 from .models import QuranTafseer
@@ -9,6 +10,7 @@ from .serializers import QuranTafseerSerializer
 
 
 @api_view(['GET', 'POST'])
+@permission_classes([AuthReadAdminWrite])
 def quran_tafseer_list_create(request):
     if request.method == 'GET':
         tafseers = QuranTafseer.objects.all()
@@ -24,6 +26,7 @@ def quran_tafseer_list_create(request):
 
 
 @api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([AuthReadAdminWrite])
 def quran_tafseer_detail(request, pk):
     try:
         tafseer = QuranTafseer.objects.get(pk=pk)

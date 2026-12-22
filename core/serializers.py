@@ -33,11 +33,13 @@
 #         validated_data['content_type'] = content_type
 #         return super().create(validated_data)
 
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from rest_framework import serializers
 from rest_framework.serializers import ModelSerializer
 from django.contrib.contenttypes.models import ContentType
 
-from .models import CustomUser, Resource
+from .models import CustomUser, Resource, Enquiry
 
 
 class UserSerializer(ModelSerializer):
@@ -48,7 +50,7 @@ class UserSerializer(ModelSerializer):
         fields = [
             'id', 'username', 'email', 'first_name', 'last_name',
             'other_name', 'gender', 'contact', 'country_code',
-            'location', 'date_of_birth',
+            'location', 'date_of_birth', 'profession', 'occupation',
             'is_subscribed', 'is_staff', 'is_active', 'date_joined',
             'password',
         ]
@@ -81,6 +83,20 @@ class RegisterSerializer(UserSerializer):
     contact = serializers.CharField(required=True, max_length=25)
     location = serializers.CharField(required=True, max_length=150)
     date_of_birth = serializers.DateField(required=True)
+    profession = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    occupation = serializers.CharField(required=False, allow_blank=True, max_length=100)
+
+    class Meta(UserSerializer.Meta):
+        # A person signing up must never choose their own rights
+        read_only_fields = ['id', 'date_joined', 'is_staff', 'is_active', 'is_subscribed']
+
+    def validate(self, attrs):
+        data = {k: v for k, v in attrs.items() if k != 'password'}
+        try:
+            validate_password(attrs['password'], CustomUser(**data))
+        except ValidationError as exc:
+            raise serializers.ValidationError({'password': list(exc.messages)})
+        return attrs
 
 
 class ResourceSerializer(serializers.ModelSerializer):
@@ -104,3 +120,9 @@ class ResourceSerializer(serializers.ModelSerializer):
         validated_data['content_type'] = content_type
         return super().create(validated_data)
 
+
+
+class EnquirySerializer(ModelSerializer):
+    class Meta:
+        model = Enquiry
+        fields = ['id', 'name', 'email', 'phone', 'location', 'subject', 'message', 'created_at']

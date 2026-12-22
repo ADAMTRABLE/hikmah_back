@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
 
 from .models import Subscription, SiteConfig, DiscountCode
+from .plans import PLANS, resolve_plan
 from .pesapal import pesapal_client, PesapalError
 from .serializers import SubscriptionSerializer
 
@@ -31,7 +32,10 @@ def _sync_subscription(subscription):
     if description == 'COMPLETED':
         if subscription.status != Subscription.STATUS_COMPLETED:
             subscription.payment_method = data.get('payment_method', subscription.payment_method)
-            subscription.activate(days=365)
+            paid = data.get('amount')
+            if paid is not None and Decimal(str(paid)) < subscription.amount:
+                return subscription  # short payment: leave pending for an admin to check
+            subscription.activate(days=PLANS.get(subscription.package, (0, 365))[1])
             if subscription.discount_code_id:
                 DiscountCode.objects.filter(pk=subscription.discount_code_id).update(times_used=F('times_used') + 1)
     elif description in ('FAILED', 'INVALID', 'REVERSED'):
@@ -51,7 +55,10 @@ def initiate_subscription(request):
     user = request.user
     merchant_reference = f"HIKMAH-{user.id}-{uuid.uuid4().hex[:10]}"
 
-    amount = Decimal(settings.SUBSCRIPTION_ANNUAL_FEE)
+    chosen = resolve_plan(request.data)
+    if not chosen:
+        return Response({'detail': 'Unknown plan.'}, status=status.HTTP_400_BAD_REQUEST)
+    package, amount, _ = chosen
     discount_code = None
 
     code_str = (request.data.get('code') or '').strip()
@@ -68,7 +75,7 @@ def initiate_subscription(request):
 
     subscription = Subscription.objects.create(
         user=user,
-        package='annual',
+        package=package,
         amount=amount,
         currency=settings.SUBSCRIPTION_CURRENCY,
         merchant_reference=merchant_reference,
@@ -81,7 +88,7 @@ def initiate_subscription(request):
             merchant_reference=merchant_reference,
             amount=amount,
             currency=settings.SUBSCRIPTION_CURRENCY,
-            description='Hikmah annual subscription',
+            description=f'Hikmah {package} subscription',
             callback_url=settings.PESAPAL_CALLBACK_URL,
             ipn_id=settings.PESAPAL_IPN_ID,
             email=user.email,
@@ -118,7 +125,10 @@ def validate_discount_code(request):
     if not discount_code.is_valid():
         return Response({'valid': False, 'detail': 'This code has expired or reached its usage limit.'})
 
-    original = Decimal(settings.SUBSCRIPTION_ANNUAL_FEE)
+    chosen = resolve_plan(request.data)
+    if not chosen:
+        return Response({'valid': False, 'detail': 'Unknown plan.'}, status=status.HTTP_400_BAD_REQUEST)
+    original = chosen[1]
     discounted = discount_code.calculate_discounted_amount(original)
     return Response({
         'valid': True,

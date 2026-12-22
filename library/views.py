@@ -1,3 +1,5 @@
+from subscription.access import resource_is_locked
+from core.permissions import IsAdminOrReadOnly, AuthReadAdminWrite, PostAnyoneReadAdmin, PostUserReadAdmin
 from django.shortcuts import render, get_object_or_404
 from . models import (
     Article, Series, LibraryResource, LibrarySubmission,
@@ -30,6 +32,7 @@ def library_meta(request):
 
 
 class ArticleApiViewSet(viewsets.ModelViewSet):
+    permission_classes = [AuthReadAdminWrite]
     queryset = Article.objects.all()
     serializer_class = ArticleSerializer
 
@@ -48,12 +51,14 @@ class ArticleApiViewSet(viewsets.ModelViewSet):
 
 
 class ArticleListCreateAPIView(ListCreateAPIView):
+    permission_classes = [AuthReadAdminWrite]
     queryset = Article.objects.all()
     serializer_class = ArticleSerializer
 
 
 
 class SeriesApiViewSet(viewsets.ModelViewSet):
+    permission_classes = [AuthReadAdminWrite]
     queryset = Series.objects.all()
     serializer_class = SeriesSerializer
 
@@ -73,6 +78,7 @@ class SeriesApiViewSet(viewsets.ModelViewSet):
 
 
 class SeriesListCreateAPIView(ListCreateAPIView):
+    permission_classes = [AuthReadAdminWrite]
     query_set = Series.objects.all()
     serializer_class = SeriesSerializer
 
@@ -81,7 +87,7 @@ class SeriesListCreateAPIView(ListCreateAPIView):
 # Powers the public Library page (categories, surahs, filters, search).
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def resource_list(request):
     if request.method == 'GET':
         resources = LibraryResource.objects.filter(is_published=True)
@@ -117,9 +123,10 @@ def resource_list(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def resource_detail(request, pk):
-    resource = get_object_or_404(LibraryResource, pk=pk)
+    visible = LibraryResource.objects.all() if request.user.is_staff else LibraryResource.objects.filter(is_published=True)
+    resource = get_object_or_404(visible, pk=pk)
 
     if request.method == 'GET':
         serializer = LibraryResourceSerializer(resource, context={'request': request})
@@ -141,7 +148,7 @@ def resource_detail(request, pk):
 # Powers the "Contribute to Our Library" form.
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([PostUserReadAdmin])
 def submission_list_create(request):
     if request.method == 'GET':
         submissions = LibrarySubmission.objects.all()
@@ -149,6 +156,8 @@ def submission_list_create(request):
         return Response(serializer.data)
 
     elif request.method == 'POST':
+        if resource_is_locked(request):
+            return Response({'detail': 'An active subscription is required to submit.'}, status=status.HTTP_403_FORBIDDEN)
         serializer = LibrarySubmissionSerializer(data=request.data, context={'request': request})
         if serializer.is_valid():
             # Public submissions always start Pending, regardless of what's in the payload

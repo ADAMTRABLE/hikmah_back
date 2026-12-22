@@ -1,3 +1,9 @@
+from rest_framework.decorators import throttle_classes
+from rest_framework_simplejwt.views import TokenObtainPairView
+from .models import Enquiry
+from .permissions import PostAnyoneReadAdmin
+from .serializers import EnquirySerializer
+from .throttles import ContactThrottle, LoginThrottle, SignupThrottle
 # from django.shortcuts import render
 # from rest_framework import generics
 # from . models import CustomUser,Resource
@@ -68,6 +74,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from subscription.access import user_has_active_subscription
 from .models import CustomUser, Resource
 from .serializers import UserSerializer, RegisterSerializer, ResourceSerializer
 
@@ -76,6 +83,7 @@ from .serializers import UserSerializer, RegisterSerializer, ResourceSerializer
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([SignupThrottle])
 def register(request):
     serializer = RegisterSerializer(data=request.data)
     if serializer.is_valid():
@@ -92,8 +100,10 @@ def register(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def me(request):
-    serializer = UserSerializer(request.user)
-    return Response(serializer.data)
+    data = UserSerializer(request.user).data
+    # The stored flag is never cleared at expiry, so report the live state
+    data['is_subscribed'] = user_has_active_subscription(request.user)
+    return Response(data)
 
 
 # ── Users ─────────────────────────────────────────────────────
@@ -121,7 +131,7 @@ class UserApiViewSet(viewsets.ModelViewSet):
 
 class ResourceListCreateAPIView(generics.ListCreateAPIView):
     serializer_class = ResourceSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminUser]
 
     def get_queryset(self):
         model = self.request.query_params.get('model')
@@ -137,3 +147,19 @@ class ResourceListCreateAPIView(generics.ListCreateAPIView):
 
         return queryset
 
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([PostAnyoneReadAdmin])
+@throttle_classes([ContactThrottle])
+def enquiry_list_create(request):
+    if request.method == 'GET':
+        return Response(EnquirySerializer(Enquiry.objects.all(), many=True).data)
+    serializer = EnquirySerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response({'received': True}, status=status.HTTP_201_CREATED)
+
+
+class LoginView(TokenObtainPairView):
+    throttle_classes = [LoginThrottle]

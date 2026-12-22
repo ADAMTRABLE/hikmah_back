@@ -1,3 +1,5 @@
+from subscription.limits import course_limit_reached
+from core.permissions import IsAdminOrReadOnly, AuthReadAdminWrite, PostAnyoneReadAdmin, PostUserReadAdmin
 
 # views.py
 from rest_framework.decorators import api_view, permission_classes
@@ -23,7 +25,7 @@ from .serializers import (
 
 # ====================== Course Views ======================
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def course_list(request):
     if request.method == 'GET':
         category = request.query_params.get('category')
@@ -42,7 +44,7 @@ def course_list(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def course_detail(request, pk):
     course = get_object_or_404(Course, pk=pk)
     
@@ -63,7 +65,7 @@ def course_detail(request, pk):
 
 # ====================== Result Views ======================
 @api_view(['GET', 'POST'])
-@permission_classes([IsAuthenticatedOrReadOnly])
+@permission_classes([IsAdminUser])
 def result_list(request):
     # List all results or create new result
     if request.method == 'GET':
@@ -79,7 +81,7 @@ def result_list(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([IsAuthenticatedOrReadOnly])
+@permission_classes([IsAdminUser])
 def result_detail(request, pk):
     # Get/Update/Delete specific result
     result = get_object_or_404(Result, pk=pk)
@@ -147,7 +149,7 @@ def assessment_detail(request, pk):
     
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def topic_list_create(request):
     if request.method == 'GET':
         course_id = request.query_params.get('course')
@@ -166,7 +168,7 @@ def topic_list_create(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def topic_detail(request, pk):
     try:
         topic = Topic.objects.get(pk=pk)
@@ -192,7 +194,7 @@ def topic_detail(request, pk):
 # ====================== SubTopic (Lesson) Views ======================
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def subtopic_list_create(request):
     if request.method == 'GET':
         topic_id = request.query_params.get('topic')
@@ -211,7 +213,7 @@ def subtopic_list_create(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def subtopic_detail(request, pk):
     try:
         subtopic = SubTopic.objects.get(pk=pk)
@@ -237,7 +239,7 @@ def subtopic_detail(request, pk):
 # ====================== SubTopic Resource (Lesson Resource) Views ======================
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def subtopic_resource_list_create(request):
     if request.method == 'GET':
         subtopic_id = request.query_params.get('subtopic')
@@ -256,7 +258,7 @@ def subtopic_resource_list_create(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def subtopic_resource_detail(request, pk):
     try:
         resource = SubTopicResource.objects.get(pk=pk)
@@ -282,6 +284,7 @@ def subtopic_resource_detail(request, pk):
 
 
 @api_view(['GET', 'POST'])
+@permission_classes([PostUserReadAdmin])
 def course_booking_list_create(request):
     if request.method == 'GET':
         bookings = CourseLiveBooking.objects.all()
@@ -297,6 +300,7 @@ def course_booking_list_create(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+@permission_classes([IsAdminUser])
 def course_booking_detail(request, pk):
     try:
         booking = CourseLiveBooking.objects.get(pk=pk)
@@ -324,6 +328,7 @@ def course_booking_detail(request, pk):
 
 
 @api_view(['GET', 'POST'])
+@permission_classes([AuthReadAdminWrite])
 def course_session_list_create(request):
     if request.method == 'GET':
         sessions = LiveSession.objects.all()
@@ -339,6 +344,7 @@ def course_session_list_create(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+@permission_classes([AuthReadAdminWrite])
 def course_session_detail(request, pk):
     try:
         session = LiveSession.objects.get(pk=pk)
@@ -363,7 +369,7 @@ def course_session_detail(request, pk):
 # ====================== Category Views ======================
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def category_list(request):
     if request.method == 'GET':
         categories = Category.objects.all()
@@ -379,7 +385,7 @@ def category_list(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def category_detail(request, pk):
     category = get_object_or_404(Category, pk=pk)
 
@@ -416,6 +422,11 @@ def my_learning(request):
 def enroll_in_course(request, course_id):
     """Enroll the current user in a course. Safe to call again (idempotent)."""
     course = get_object_or_404(Course, pk=course_id)
+    if not Enrollment.objects.filter(user=request.user, course=course).exists():
+        limit = course_limit_reached(request.user)
+        if limit:
+            return Response({'detail': f'Your plan allows {limit} active courses. Finish one to start another.'},
+                            status=status.HTTP_403_FORBIDDEN)
     enrollment, created = Enrollment.objects.get_or_create(user=request.user, course=course)
     if not created:
         # Touch last_accessed so "Continue Learning" surfaces this course again

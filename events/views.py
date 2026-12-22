@@ -1,3 +1,4 @@
+from core.permissions import IsAdminOrReadOnly, AuthReadAdminWrite, PostAnyoneReadAdmin, PostUserReadAdmin
 from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser
@@ -13,7 +14,7 @@ from .serializers import SheikhSerializer, EventSerializer, EventBookingSerializ
 # ====================== Event Views ======================
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def event_list(request):
     if request.method == 'GET':
         events = Event.objects.filter(is_published=True)
@@ -34,9 +35,10 @@ def event_list(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def event_detail(request, pk):
-    event = get_object_or_404(Event, pk=pk)
+    visible = Event.objects.all() if request.user.is_staff else Event.objects.filter(is_published=True)
+    event = get_object_or_404(visible, pk=pk)
 
     if request.method == 'GET':
         serializer = EventSerializer(event)
@@ -57,7 +59,7 @@ def event_detail(request, pk):
 # ====================== Sheikh Views ======================
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def sheikh_list(request):
     if request.method == 'GET':
         sheikhs = Sheikh.objects.filter(is_active=True)
@@ -73,7 +75,7 @@ def sheikh_list(request):
 
 
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
-@permission_classes([AllowAny])
+@permission_classes([IsAdminOrReadOnly])
 def sheikh_detail(request, pk):
     sheikh = get_object_or_404(Sheikh, pk=pk)
 
@@ -97,7 +99,7 @@ def sheikh_detail(request, pk):
 # Powers the "Request a Sheikh for Your Event" form.
 
 @api_view(['GET', 'POST'])
-@permission_classes([AllowAny])
+@permission_classes([PostAnyoneReadAdmin])
 def booking_list_create(request):
     if request.method == 'GET':
         bookings = EventBooking.objects.all()

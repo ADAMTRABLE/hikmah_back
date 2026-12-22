@@ -12,6 +12,8 @@ class CustomUser(AbstractUser ):
     is_subscribed = models.BooleanField(default=False)
     location = models.CharField(max_length=150, blank=True, null=True, help_text="City/Country, used for subscriptions and regional content")
     date_of_birth = models.DateField(blank=True, null=True)
+    profession = models.CharField(max_length=100, blank=True)
+    occupation = models.CharField(max_length=100, blank=True)
 
     def __str_(self):
         return self.username

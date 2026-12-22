@@ -56,6 +56,14 @@ class LibraryResourceSerializer(serializers.ModelSerializer):
 
 
 class LibrarySubmissionSerializer(serializers.ModelSerializer):
+    def validate_file(self, file):
+        allowed = ('.pdf', '.epub', '.doc', '.docx', '.ppt', '.pptx', '.txt', '.mp3', '.m4a', '.wav', '.mp4', '.mov', '.webm', '.jpg', '.jpeg', '.png')
+        if file and not file.name.lower().endswith(allowed):
+            raise serializers.ValidationError('This file type is not allowed.')
+        if file and file.size > 50 * 1024 * 1024:
+            raise serializers.ValidationError('The file must be 50 MB or smaller.')
+        return file
+
     class Meta:
         model = LibrarySubmission
         fields = [

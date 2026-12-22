@@ -14,3 +14,11 @@ class ResourceAdmin(admin.ModelAdmin):
     list_display = ['title', 'resource_format', 'position', 'content_type', 'object_id']
     list_filter = ['resource_format', 'content_type']
     search_fields = ['title']
+
+from .models import Enquiry
+
+
+@admin.register(Enquiry)
+class EnquiryAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'name', 'email', 'subject', 'handled')
+    list_filter = ('handled',)
