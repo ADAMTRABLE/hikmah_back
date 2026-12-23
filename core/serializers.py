@@ -81,9 +81,9 @@ class RegisterSerializer(UserSerializer):
     even though they stay optional for admin-created accounts via UserSerializer.
     """
     email = serializers.EmailField(required=True)
-    contact = serializers.CharField(required=True, max_length=25)
-    location = serializers.CharField(required=True, max_length=150)
     date_of_birth = serializers.DateField(required=True)
+    contact = serializers.CharField(required=False, allow_blank=True)
+    location = serializers.CharField(required=False, allow_blank=True)
     profession = serializers.CharField(required=False, allow_blank=True, max_length=100)
     occupation = serializers.CharField(required=False, allow_blank=True, max_length=100)
 
@@ -134,3 +134,9 @@ class EnquirySerializer(ModelSerializer):
     class Meta:
         model = Enquiry
         fields = ['id', 'name', 'email', 'phone', 'location', 'subject', 'message', 'created_at']
+
+
+class ProfileSerializer(ModelSerializer):
+    class Meta:
+        model = CustomUser
+        fields = ['first_name', 'last_name', 'date_of_birth', 'profession', 'occupation']

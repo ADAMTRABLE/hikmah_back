@@ -28,26 +28,12 @@ class RegistrationTests(APITestCase):
         self.assertIn('refresh', res.data)
         self.assertEqual(res.data['user']['username'], 'newstudent')
 
-    def test_registration_requires_location(self):
-        payload = {**self.valid_payload}
-        del payload['location']
-        res = self.client.post(self.url, payload, format='json')
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('location', res.data)
-
     def test_registration_requires_date_of_birth(self):
         payload = {**self.valid_payload}
         del payload['date_of_birth']
         res = self.client.post(self.url, payload, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('date_of_birth', res.data)
-
-    def test_registration_requires_contact(self):
-        payload = {**self.valid_payload}
-        del payload['contact']
-        res = self.client.post(self.url, payload, format='json')
-        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn('contact', res.data)
 
     def test_password_is_never_returned(self):
         res = self.client.post(self.url, self.valid_payload, format='json')

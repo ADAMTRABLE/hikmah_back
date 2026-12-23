@@ -1,3 +1,4 @@
+from .serializers import ProfileSerializer
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from .accounts import username_for
 from rest_framework.decorators import throttle_classes
@@ -99,10 +100,14 @@ def register(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
-@api_view(['GET'])
+@api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])
 def me(request):
-    data = UserSerializer(request.user).data
+    if request.method == 'PATCH':
+        serializer = ProfileSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+    data = {**UserSerializer(request.user).data, 'profession': request.user.profession, 'occupation': request.user.occupation}
     # The stored flag is never cleared at expiry, so report the live state
     data['is_subscribed'] = user_has_active_subscription(request.user)
     return Response(data)
