@@ -29,7 +29,8 @@ from .serializers import (
 def course_list(request):
     if request.method == 'GET':
         category = request.query_params.get('category')
-        courses = Course.objects.all()
+        # Load the whole tree in a few queries instead of one per topic and lesson
+        courses = Course.objects.select_related('instructor', 'category').prefetch_related('topics__subtopics__resources')
         if category:
             courses = courses.filter(category=category)
         serializer = CourseSerializer(courses, many=True, context={'request': request})

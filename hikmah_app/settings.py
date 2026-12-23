@@ -163,7 +163,8 @@ DATABASES = {
     "default": dj_database_url.parse(database_url)
 }
 
-DATABASES["default"] = dj_database_url.parse(database_url)
+# Reuse database connections instead of opening one per request
+DATABASES["default"] = dj_database_url.parse(database_url, conn_max_age=600, conn_health_checks=True)
 
 
 ALLOWED_HOSTS = ['*']

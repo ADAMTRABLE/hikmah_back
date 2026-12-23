@@ -58,7 +58,7 @@ def social_login(request, provider):
         # Never join an existing account on the strength of an email address alone
         if CustomUser.objects.filter(Q(email__iexact=email) | Q(hikmah_email__iexact=email) | Q(username__iexact=email)).exists():
             return Response({'detail': 'An account already uses this email. Log in with your password '
-                                       '(or use Forgot password), then connect this sign-in from My Account.'}, status=409)
+                                       '(or use Forgot password).'}, status=409)
         user = CustomUser.objects.create_user(username=email, email=email, first_name=claims.get('given_name', ''),
                                               last_name=claims.get('family_name', ''))
         user.set_unusable_password()
