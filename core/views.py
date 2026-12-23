@@ -1,3 +1,5 @@
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from .accounts import username_for
 from rest_framework.decorators import throttle_classes
 from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import Enquiry
@@ -161,5 +163,12 @@ def enquiry_list_create(request):
     return Response({'received': True}, status=status.HTTP_201_CREATED)
 
 
+class LoginSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        attrs['username'] = username_for(attrs['username'])
+        return super().validate(attrs)
+
+
 class LoginView(TokenObtainPairView):
+    serializer_class = LoginSerializer
     throttle_classes = [LoginThrottle]

@@ -16,7 +16,7 @@ class RegistrationTests(APITestCase):
     def setUp(self):
         self.url = reverse('register')
         self.valid_payload = {
-            'username': 'newstudent', 'email': 'newstudent@example.com', 'password': 'testpass123',
+            'username': 'newstudent', 'email': 'newstudent@example.com', 'password': 'testpass12345',
             'first_name': 'Amina', 'last_name': 'K', 'contact': '+256700111222',
             'location': 'Kampala, Uganda', 'date_of_birth': '1998-05-10',
         }
@@ -74,7 +74,7 @@ class UserAdminEditTests(APITestCase):
 
     def test_admin_can_create_user_without_location_or_dob(self):
         res = self.client.post(reverse('customuser-list'), {
-            'username': 'quickadd', 'email': 'quickadd@example.com', 'password': 'testpass123',
+            'username': 'quickadd', 'email': 'quickadd@example.com', 'password': 'testpass12345',
             'first_name': 'Q', 'last_name': 'A',
         }, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)

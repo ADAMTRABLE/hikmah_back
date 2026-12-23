@@ -241,7 +241,8 @@ WSGI_APPLICATION = 'hikmah_app.wsgi.application'
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
-    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+     'OPTIONS': {'min_length': 12}},
     {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
     {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
 ]
@@ -334,3 +335,17 @@ PESAPAL_CALLBACK_URL = config('PESAPAL_CALLBACK_URL', default='http://localhost:
 # ── Subscription ────────────────────────────────────────────
 SUBSCRIPTION_ANNUAL_FEE = config('SUBSCRIPTION_ANNUAL_FEE', default='150000')
 SUBSCRIPTION_CURRENCY = config('SUBSCRIPTION_CURRENCY', default='UGX')
+# Sign-in and account email
+GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+MICROSOFT_CLIENT_ID = os.environ.get('MICROSOFT_CLIENT_ID', '')
+HIKMAH_EMAIL_DOMAIN = os.environ.get('HIKMAH_EMAIL_DOMAIN', 'hikmahsociety.org')
+FRONTEND_URL = os.environ.get('FRONTEND_URL', 'http://localhost:5173').rstrip('/')
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+EMAIL_PORT = 465
+EMAIL_USE_SSL = True
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER or 'no-reply@' + HIKMAH_EMAIL_DOMAIN
+EMAIL_BACKEND = ('django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST
+                 else 'django.core.mail.backends.console.EmailBackend')

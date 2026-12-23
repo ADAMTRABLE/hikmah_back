@@ -29,3 +29,6 @@ tzdata==2025.3
 uritemplate==4.2.0
 urllib3==2.7.0
 whitenoise==6.11.0
+google-auth
+requests
+cryptography

@@ -1,3 +1,4 @@
+from django.conf import settings
 # from rest_framework.serializers import ModelSerializer,SerializerMethodField,ValidationError
 # from rest_framework import serializers
 # from . models import CustomUser, Resource
@@ -89,6 +90,13 @@ class RegisterSerializer(UserSerializer):
     class Meta(UserSerializer.Meta):
         # A person signing up must never choose their own rights
         read_only_fields = ['id', 'date_joined', 'is_staff', 'is_active', 'is_subscribed']
+
+    def validate_email(self, value):
+        if value.lower().endswith('@' + settings.HIKMAH_EMAIL_DOMAIN):
+            raise serializers.ValidationError('Hikmah addresses are assigned by an administrator.')
+        if CustomUser.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError('An account already uses this email.')
+        return value
 
     def validate(self, attrs):
         data = {k: v for k, v in attrs.items() if k != 'password'}
