@@ -21,6 +21,8 @@ class SeriesSerializer(serializers.ModelSerializer):
 class LibraryResourceSerializer(serializers.ModelSerializer):
     meta = serializers.SerializerMethodField()
     is_locked = serializers.SerializerMethodField()
+    view_count = serializers.IntegerField(read_only=True)
+    like_count = serializers.IntegerField(source='likes.count', read_only=True)
 
     class Meta:
         model = LibraryResource
@@ -28,7 +30,7 @@ class LibraryResourceSerializer(serializers.ModelSerializer):
             'id', 'category', 'subcategory', 'title', 'description',
             'author_name', 'author_initials', 'resource_type', 'icon', 'url',
             'duration', 'views', 'listens', 'pages', 'downloads',
-            'meta', 'is_locked', 'is_published', 'created_at',
+            'meta', 'is_locked', 'is_published', 'created_at', 'body', 'view_count', 'like_count',
         ]
         read_only_fields = ['id', 'created_at']
 

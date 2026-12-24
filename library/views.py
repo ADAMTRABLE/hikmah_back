@@ -1,3 +1,5 @@
+from django.db.models import F
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from subscription.access import resource_is_locked
 from core.permissions import IsAdminOrReadOnly, AuthReadAdminWrite, PostAnyoneReadAdmin, PostUserReadAdmin
 from django.shortcuts import render, get_object_or_404
@@ -208,10 +210,10 @@ def submission_publish(request, pk):
             status=status.HTTP_400_BAD_REQUEST
         )
 
-    url = request.data.get('url')
+    url = request.data.get('url') or ''
     if not url and submission.file:
         url = request.build_absolute_uri(submission.file.url)
-    if not url:
+    if not url and submission.resource_type != 'article':
         return Response(
             {'error': 'A resource URL is required to publish (no file was attached to this submission).'},
             status=status.HTTP_400_BAD_REQUEST
@@ -225,9 +227,33 @@ def submission_publish(request, pk):
         author_name=submission.resource_author,
         resource_type=submission.resource_type,
         url=url,
+        body=submission.resource_description if submission.resource_type == 'article' else '',
         is_published=True,
     )
     submission.published_resource = resource
     submission.save(update_fields=['published_resource'])
 
     return Response(LibraryResourceSerializer(resource).data, status=status.HTTP_201_CREATED)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def resource_interact(request, pk):
+    """Count a view, or add and remove a like, on an article."""
+    article = get_object_or_404(LibraryResource, pk=pk, is_published=True, resource_type='article')
+    visitor = str(request.data.get('visitor', ''))[:40]
+    if request.data.get('action') == 'view':
+        LibraryResource.objects.filter(pk=pk).update(view_count=F('view_count') + 1)
+        article.refresh_from_db()
+    elif request.data.get('action') == 'like' and visitor:
+        like, created = article.likes.get_or_create(visitor=visitor)
+        if not created:
+            like.delete()
+    return Response({'view_count': article.view_count, 'like_count': article.likes.count()})
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def my_submissions(request):
+    rows = LibrarySubmission.objects.filter(contact_email__iexact=request.user.email) if request.user.email else []
+    return Response([{'id': r.id, 'title': r.resource_title, 'status': r.status} for r in rows])

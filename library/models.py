@@ -48,17 +48,15 @@ class Series(TimeStamp):
 # Public Library (matches the LibraryPage.tsx frontend)
 # ─────────────────────────────────────────────────────────────
 
-LIBRARY_CATEGORY_CHOICES = (
-    ('Quran', 'Quran'),
-    ('Arabic', 'Arabic'),
-    ('Tafseer', 'Tafseer'),
-    ('History', 'History'),
-    ('Seerah', 'Seerah'),
-    ('Aqeedah', 'Aqeedah'),
-    ('Fiqh', 'Fiqh'),
-    ('Spirituality', 'Spirituality'),
-    ('Family', 'Family'),
-)
+# The genres of Hikmah Inkwell, shared by the whole library
+LIBRARY_CATEGORY_CHOICES = tuple((g, g) for g in (
+    'Theology & Philosophy',
+    'Seerah & Strategy',
+    'Spirituality & Growth',
+    'Family & Gender',
+    'Community & Ummah Issues',
+    'Lifestyle & General',
+))
 
 LIBRARY_RESOURCE_TYPE_CHOICES = (
     ('video', 'Video'),
@@ -79,7 +77,7 @@ SUBMISSION_STATUS_CHOICES = (
 class LibraryResource(TimeStamp):
     """A single library item shown on the public Library page."""
 
-    category = models.CharField(max_length=20, choices=LIBRARY_CATEGORY_CHOICES)
+    category = models.CharField(max_length=40, choices=LIBRARY_CATEGORY_CHOICES)
     # For 'Quran' this holds the Surah name (e.g. 'Al-Fatiha').
     # For other categories it holds the subcategory tab (e.g. 'Topics', 'Deep Dives', 'Special Editions').
     subcategory = models.CharField(max_length=100, blank=True)
@@ -92,7 +90,9 @@ class LibraryResource(TimeStamp):
 
     resource_type = models.CharField(max_length=20, choices=LIBRARY_RESOURCE_TYPE_CHOICES)
     icon = models.CharField(max_length=50, blank=True, default='file')
-    url = models.URLField(max_length=500)
+    url = models.URLField(max_length=500, blank=True)
+    body = models.TextField(blank=True)   # article text, read on the website
+    view_count = models.PositiveIntegerField(default=0)
 
     # Meta fields — only the ones relevant to resource_type are expected to be set
     duration = models.CharField(max_length=20, blank=True)   # video/audio
@@ -118,7 +118,7 @@ class LibrarySubmission(TimeStamp):
     resource_title = models.CharField(max_length=255)
     resource_author = models.CharField(max_length=150)
     resource_type = models.CharField(max_length=20, choices=LIBRARY_RESOURCE_TYPE_CHOICES)
-    resource_category = models.CharField(max_length=20, choices=LIBRARY_CATEGORY_CHOICES)
+    resource_category = models.CharField(max_length=40, choices=LIBRARY_CATEGORY_CHOICES)
     resource_description = models.TextField()
 
     file = models.FileField(upload_to='library_submissions/', blank=True, null=True, storage=raw_upload_storage)
@@ -140,3 +140,11 @@ class LibrarySubmission(TimeStamp):
 
     def __str__(self):
         return f"{self.resource_title} ({self.status})"
+
+
+class LibraryLike(models.Model):
+    resource = models.ForeignKey(LibraryResource, on_delete=models.CASCADE, related_name='likes')
+    visitor = models.CharField(max_length=40)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['resource', 'visitor'], name='one_like_per_visitor')]

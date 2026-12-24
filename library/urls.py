@@ -23,6 +23,7 @@ from rest_framework.routers import DefaultRouter
 from .views import (
     ArticleListCreateAPIView, SeriesListCreateAPIView, ArticleApiViewSet, SeriesApiViewSet,
     resource_list, resource_detail, submission_list_create, submission_detail, submission_publish, library_meta,
+    resource_interact, my_submissions,
 )
 
 router = DefaultRouter()
@@ -40,6 +41,9 @@ urlpatterns = [
     # Public library resources (LibraryPage.tsx)
     path('api/v1/library/resources/', resource_list, name='library-resource-list'),
     path('api/v1/library/resources/<int:pk>/', resource_detail, name='library-resource-detail'),
+
+    path('api/v1/library/resources/<int:pk>/interact/', resource_interact),
+    path('api/v1/library/submissions/mine/', my_submissions),
 
     # Community submissions ("Contribute to Our Library" form)
     path('api/v1/library/submissions/', submission_list_create, name='library-submission-list-create'),

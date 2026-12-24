@@ -19,7 +19,7 @@ class LibraryResourceLockingTests(APITestCase):
     def setUp(self):
         SiteConfig.objects.all().delete()
         self.resource = LibraryResource.objects.create(
-            category='Quran', subcategory='Al-Fatihah', title='Tafsir',
+            category='Theology & Philosophy', subcategory='Al-Fatihah', title='Tafsir',
             description='d', author_name='Ustadh A', resource_type='pdf',
             url='https://example.com/tafsir.pdf', is_published=True,
         )
@@ -66,8 +66,8 @@ class LibraryMetaTests(APITestCase):
         res = self.client.get(reverse('library-meta'))
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         category_values = [c['value'] for c in res.data['categories']]
-        self.assertIn('Quran', category_values)
-        self.assertIn('History', category_values)
+        self.assertIn('Theology & Philosophy', category_values)
+        self.assertIn('Seerah & Strategy', category_values)
         type_values = [t['value'] for t in res.data['resource_types']]
         self.assertIn('video', type_values)
 
@@ -77,7 +77,7 @@ class SubmissionPublishWorkflowTests(APITestCase):
         self.admin = make_user('lib_admin', is_staff=True)
         self.submission = LibrarySubmission.objects.create(
             resource_title='New Resource', resource_author='Bilal',
-            resource_type='article', resource_category='Tafseer',
+            resource_type='article', resource_category='Spirituality & Growth',
             resource_description='d', contact_email='bilal@example.com',
         )
 
@@ -85,7 +85,7 @@ class SubmissionPublishWorkflowTests(APITestCase):
         self.client.force_authenticate(user=self.admin)
         res = self.client.post(reverse('library-submission-list-create'), {
             'resource_title': 'Sneaky', 'resource_author': 'X', 'resource_type': 'article',
-            'resource_category': 'Fiqh', 'resource_description': 'd', 'contact_email': 'x@example.com',
+            'resource_category': 'Family & Gender', 'resource_description': 'd', 'contact_email': 'x@example.com',
             'status': 'Approved',
         }, format='json')
         self.assertEqual(res.status_code, status.HTTP_201_CREATED)
@@ -103,6 +103,7 @@ class SubmissionPublishWorkflowTests(APITestCase):
         self.client.force_authenticate(user=self.admin)
 
         url = reverse('library-submission-publish', args=[self.submission.id])
+        LibrarySubmission.objects.all().update(resource_type='pdf')  # articles need no link
         res = self.client.post(url, {}, format='json')
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(LibraryResource.objects.count(), 0)
