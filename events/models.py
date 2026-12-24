@@ -28,14 +28,21 @@ class Sheikh(TimeStamp):
     """A scholar who can be featured on events or invited to speak."""
 
     name = models.CharField(max_length=150)
-    title = models.CharField(max_length=200, blank=True)   # e.g. "Fiqh & Contemporary Issues"
+    title = models.CharField(max_length=200, blank=True)   # role, e.g. "Principal Instructor"
+    group = models.CharField(max_length=12, default='instructor',
+                             choices=[('instructor', 'Instructor'), ('management', 'Management')])
+    position = models.PositiveIntegerField(default=0)
+    portrait = models.ImageField(upload_to='team/', blank=True, null=True)
+    summary = models.TextField(blank=True)
+    interests = models.CharField(max_length=500, blank=True)
     bio = models.TextField(blank=True)
     avatar_icon = models.CharField(max_length=50, blank=True, default='user')
     is_active = models.BooleanField(default=True)
 
     class Meta:
         ordering = ['name']
-        verbose_name_plural = 'Sheikhs'
+        verbose_name = 'Instructor'
+        verbose_name_plural = 'Instructors'
 
     def __str__(self):
         return self.name

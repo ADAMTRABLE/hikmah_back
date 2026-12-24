@@ -1,0 +1,112 @@
+[
+ {
+  "id": 1,
+  "group": "instructor",
+  "position": 0,
+  "name": "Yusuf Ali Bulafu",
+  "title": "Principal Instructor",
+  "portrait": "/portal/img1.webp",
+  "summary": "",
+  "bio": "Yusuf Ali Bulafu is a student and teacher of Islamic knowledge with a particular interest in Qur’anic studies, Islamic thought, theology and legal theory. His work centres on understanding revelation and exploring its implications for human existence, moral responsibility, personal development and the organisation of human society.\n\nWith an academic background in Chemical and Process Engineering and Islamic Shariah, he brings interdisciplinary reasoning to his engagement with religious knowledge. His intellectual interests include the relationship between reason and revelation, the formation of the Muslim worldview and the intellectual challenges facing contemporary Muslims.\n\nHe founded The Hikmah Society out of a conviction that Islamic education should be a lifelong pursuit capable of transforming how people think, live and understand their responsibilities before Allah. Through teaching, writing and research, he seeks to cultivate intellectual curiosity, spiritual growth and a deeper engagement with revelation.\n\nHis broader interests include educational institution-building, leadership, human development and collective responsibility. He is particularly interested in establishing sustainable systems through which knowledge, values and goodness can benefit successive generations, while encouraging individuals to translate their religious convictions into meaningful contributions to society.",
+  "interests": "Qur’anic Arabic, Tafsir And Qur’anic Studies, Islamic Theology, Islamic Legal Theory, Spiritual Development, Seerah, Contemporary Muslim Life"
+ },
+ {
+  "id": 2,
+  "group": "instructor",
+  "position": 1,
+  "name": "Kimbowa Yasin",
+  "title": "Instructor",
+  "portrait": null,
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ },
+ {
+  "id": 3,
+  "group": "instructor",
+  "position": 2,
+  "name": "Hasakya Musa",
+  "title": "Instructor",
+  "portrait": null,
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ },
+ {
+  "id": 4,
+  "group": "instructor",
+  "position": 3,
+  "name": "Sentamu Abel",
+  "title": "Instructor",
+  "portrait": null,
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ },
+ {
+  "id": 5,
+  "group": "management",
+  "position": 0,
+  "name": "Yusuf Ali Bulafu",
+  "title": "Founder and President",
+  "portrait": "/portal/img1.webp",
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ },
+ {
+  "id": 6,
+  "group": "management",
+  "position": 1,
+  "name": "Nabunya Tausi",
+  "title": "Admin & Finance",
+  "portrait": null,
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ },
+ {
+  "id": 7,
+  "group": "management",
+  "position": 2,
+  "name": "Bukenya Shamir",
+  "title": "Operations Head",
+  "portrait": null,
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ },
+ {
+  "id": 8,
+  "group": "management",
+  "position": 3,
+  "name": "Nakalema Hafsah",
+  "title": "Welfare Coordinator",
+  "portrait": null,
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ },
+ {
+  "id": 9,
+  "group": "management",
+  "position": 4,
+  "name": "Katongole Sowedi",
+  "title": "Media Coordinator",
+  "portrait": null,
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ },
+ {
+  "id": 10,
+  "group": "management",
+  "position": 5,
+  "name": "Sekyanzi Adam",
+  "title": "IT Programs Lead",
+  "portrait": null,
+  "summary": "",
+  "bio": "",
+  "interests": ""
+ }
+]

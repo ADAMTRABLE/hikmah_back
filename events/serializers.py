@@ -5,7 +5,7 @@ from .models import Sheikh, Event, EventBooking
 class SheikhSerializer(serializers.ModelSerializer):
     class Meta:
         model = Sheikh
-        fields = ['id', 'name', 'title', 'bio', 'avatar_icon', 'is_active']
+        fields = ['id', 'name', 'title', 'group', 'position', 'portrait', 'summary', 'bio', 'interests', 'is_active']
         read_only_fields = ['id']
 
 
