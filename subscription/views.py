@@ -1,3 +1,5 @@
+from .donations import sync as sync_donation
+from .models import Donation
 import uuid
 from decimal import Decimal
 
@@ -156,6 +158,10 @@ def pesapal_ipn(request):
 
     if subscription:
         _sync_subscription(subscription)
+    else:
+        donation = Donation.objects.filter(merchant_reference=merchant_reference or '').first()
+        if donation:
+            sync_donation(donation)
 
     # Pesapal expects this exact response shape to acknowledge receipt of the IPN
     return Response({

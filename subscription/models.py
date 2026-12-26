@@ -141,3 +141,23 @@ class Subscription(TimeStamp):
         self.save()
         self.user.is_subscribed = True
         self.user.save(update_fields=['is_subscribed'])
+
+
+class Donation(models.Model):
+    """A gift or a student sponsorship. No account is needed."""
+    kind = models.CharField(max_length=12)          # donation or sponsorship
+    purpose = models.CharField(max_length=160)      # the cause, or the sponsored plan
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    name = models.CharField(max_length=100)
+    email = models.EmailField()
+    phone = models.CharField(max_length=30, blank=True)
+    merchant_reference = models.CharField(max_length=50, unique=True)
+    order_tracking_id = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=10, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.kind}: {self.name} ({self.amount})'

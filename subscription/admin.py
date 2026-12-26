@@ -38,3 +38,13 @@ class DiscountCodeAdmin(admin.ModelAdmin):
         ('Discount', {'fields': ('discount_type', 'amount')}),
         ('Limits', {'fields': ('max_uses', 'times_used', 'active', 'expires_at')}),
     )
+
+
+from .models import Donation
+
+
+@admin.register(Donation)
+class DonationAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'kind', 'name', 'purpose', 'amount', 'status')
+    list_filter = ('kind', 'status')
+    readonly_fields = ('merchant_reference', 'order_tracking_id')
