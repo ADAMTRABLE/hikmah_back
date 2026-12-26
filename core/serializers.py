@@ -52,7 +52,7 @@ class UserSerializer(ModelSerializer):
             'id', 'username', 'email', 'first_name', 'last_name',
             'other_name', 'gender', 'contact', 'country_code',
             'location', 'date_of_birth', 'profession', 'occupation',
-            'is_subscribed', 'is_staff', 'is_active', 'date_joined',
+            'is_subscribed', 'is_inkwell', 'is_staff', 'is_active', 'date_joined',
             'password',
         ]
         read_only_fields = ['id', 'date_joined']
@@ -89,7 +89,7 @@ class RegisterSerializer(UserSerializer):
 
     class Meta(UserSerializer.Meta):
         # A person signing up must never choose their own rights
-        read_only_fields = ['id', 'date_joined', 'is_staff', 'is_active', 'is_subscribed']
+        read_only_fields = ['id', 'date_joined', 'is_staff', 'is_active', 'is_subscribed', 'is_inkwell']
 
     def validate_email(self, value):
         if value.lower().endswith('@' + settings.HIKMAH_EMAIL_DOMAIN):

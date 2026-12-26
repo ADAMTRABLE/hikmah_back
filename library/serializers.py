@@ -19,6 +19,11 @@ class SeriesSerializer(serializers.ModelSerializer):
 
 
 class LibraryResourceSerializer(serializers.ModelSerializer):
+    def validate(self, attrs):
+        if not self.instance and attrs.get('resource_type') == 'article':
+            raise serializers.ValidationError({'resource_type': 'New articles go through the Inkwell review page.'})
+        return attrs
+
     meta = serializers.SerializerMethodField()
     is_locked = serializers.SerializerMethodField()
     view_count = serializers.IntegerField(read_only=True)

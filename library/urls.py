@@ -20,6 +20,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
+from . import inkwell
 from .views import (
     ArticleListCreateAPIView, SeriesListCreateAPIView, ArticleApiViewSet, SeriesApiViewSet,
     resource_list, resource_detail, submission_list_create, submission_detail, submission_publish, library_meta,
@@ -44,6 +45,10 @@ urlpatterns = [
 
     path('api/v1/library/resources/<int:pk>/interact/', resource_interact),
     path('api/v1/library/submissions/mine/', my_submissions),
+
+    path('api/v1/inkwell/articles/', inkwell.articles),
+    path('api/v1/inkwell/articles/<int:pk>/comment/', inkwell.comment),
+    path('api/v1/inkwell/articles/<int:pk>/decide/', inkwell.decide),
 
     # Community submissions ("Contribute to Our Library" form)
     path('api/v1/library/submissions/', submission_list_create, name='library-submission-list-create'),

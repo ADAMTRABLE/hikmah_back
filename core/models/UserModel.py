@@ -13,6 +13,7 @@ class CustomUser(AbstractUser ):
     location = models.CharField(max_length=150, blank=True, null=True, help_text="City/Country, used for subscriptions and regional content")
     date_of_birth = models.DateField(blank=True, null=True)
     hikmah_email = models.EmailField(unique=True, null=True, blank=True)
+    is_inkwell = models.BooleanField("Inkwell member", default=False)
     profession = models.CharField(max_length=100, blank=True)
     occupation = models.CharField(max_length=100, blank=True)
 

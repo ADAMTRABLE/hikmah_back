@@ -50,6 +50,7 @@ class Series(TimeStamp):
 
 # The genres of Hikmah Inkwell, shared by the whole library
 LIBRARY_CATEGORY_CHOICES = tuple((g, g) for g in (
+    'Quran',
     'Theology & Philosophy',
     'Seerah & Strategy',
     'Spirituality & Growth',
@@ -69,6 +70,7 @@ LIBRARY_RESOURCE_TYPE_CHOICES = (
 
 SUBMISSION_STATUS_CHOICES = (
     ('Pending', 'Pending'),
+    ('Reviewed', 'Reviewed'),
     ('Approved', 'Approved'),
     ('Rejected', 'Rejected'),
 )
@@ -148,3 +150,14 @@ class LibraryLike(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['resource', 'visitor'], name='one_like_per_visitor')]
+
+
+class InkwellReview(TimeStamp):
+    """One Inkwell member's comment on a submitted article."""
+    submission = models.ForeignKey(LibrarySubmission, on_delete=models.CASCADE, related_name='reviews')
+    member = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
+    comment = models.TextField()
+
+    class Meta:
+        ordering = ['created_at']
+        constraints = [models.UniqueConstraint(fields=['submission', 'member'], name='one_review_per_member')]

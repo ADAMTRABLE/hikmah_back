@@ -77,7 +77,7 @@ class SubmissionPublishWorkflowTests(APITestCase):
         self.admin = make_user('lib_admin', is_staff=True)
         self.submission = LibrarySubmission.objects.create(
             resource_title='New Resource', resource_author='Bilal',
-            resource_type='article', resource_category='Spirituality & Growth',
+            resource_type='pdf', resource_category='Spirituality & Growth',
             resource_description='d', contact_email='bilal@example.com',
         )
 

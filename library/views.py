@@ -199,6 +199,8 @@ def submission_publish(request, pk):
     """
     submission = get_object_or_404(LibrarySubmission, pk=pk)
 
+    if submission.resource_type == 'article':
+        return Response({'error': 'Articles are published from the Inkwell review page.'}, status=status.HTTP_400_BAD_REQUEST)
     if submission.status != 'Approved':
         return Response(
             {'error': 'Only approved submissions can be published. Approve it first.'},
