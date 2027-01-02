@@ -276,6 +276,7 @@ class AssessmentAttempt(TimeStamp):
     max_score = models.FloatField(default=0)
     percentage = models.FloatField(default=0)
     passed = models.BooleanField(default=False)
+    reviewed_at = models.DateTimeField(null=True, blank=True)  # when the student opened the corrections
 
     class Meta:
         ordering = ['-started_at']

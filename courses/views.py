@@ -1,3 +1,4 @@
+from django.utils import timezone
 from .access import lock_reason, topic_locked
 from subscription.limits import course_limit_reached
 from core.permissions import IsAdminOrReadOnly, AuthReadAdminWrite, PostAnyoneReadAdmin, PostUserReadAdmin
@@ -699,6 +700,10 @@ def attempt_review(request, attempt_id):
     attempt = get_object_or_404(AssessmentAttempt, pk=attempt_id, user=request.user)
     if attempt.status != AssessmentAttempt.STATUS_SUBMITTED:
         return Response({'error': 'This attempt has not been submitted yet.'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if not attempt.reviewed_at:
+        attempt.reviewed_at = timezone.now()
+        attempt.save(update_fields=['reviewed_at'])
 
     answers = attempt.answers.select_related('question').prefetch_related('selected_choices', 'question__choices')
     return Response({

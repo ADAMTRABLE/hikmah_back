@@ -4,9 +4,9 @@ from .models import Assessment, AssessmentAttempt
 
 
 def _pending_tests(request):
-    """Module tests this person has not taken yet: {course_id: earliest module position}."""
+    """Module tests this person has not taken and read the corrections for: {course_id: earliest module position}."""
     if not hasattr(request, '_pending_tests'):
-        taken = AssessmentAttempt.objects.filter(user=request.user, status='submitted').values('assessment_id')
+        taken = AssessmentAttempt.objects.filter(user=request.user, status='submitted', reviewed_at__isnull=False).values('assessment_id')
         rows = (Assessment.objects.filter(topic__isnull=False, questions__isnull=False).exclude(pk__in=taken)
                 .values_list('course_id', 'topic__position', 'topic_id'))
         pending = {}

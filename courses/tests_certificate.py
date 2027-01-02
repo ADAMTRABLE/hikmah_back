@@ -21,6 +21,8 @@ class CertificateTests(APITestCase):
         attempt = AssessmentAttempt.objects.create(user=student, assessment=test)
         attempt.grade_and_submit()
         self.assertTrue(attempt.passed)
+        self.assertEqual(done(1), 403)  # submitted, but corrections not read yet
+        self.assertEqual(self.client.get(f'/api/v1/courses/attempts/{attempt.id}/review/').status_code, 200)
         self.assertEqual((done(0), done(1)), (201, 201))
         self.assertEqual(claim().status_code, 400)
         AssessmentAttempt.objects.create(user=student, assessment=exam, status='submitted', passed=True)
