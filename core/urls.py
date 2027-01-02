@@ -20,7 +20,7 @@
 # ]
 
 from django.urls import path, include
-from core import accounts
+from core import accounts, site
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
@@ -42,6 +42,10 @@ urlpatterns = [
     path('api/v1/auth/hikmah-email/', accounts.my_hikmah_email),
     path('api/v1/auth/hikmah-email/requests/', accounts.email_requests),
     path('api/v1/auth/hikmah-email/requests/<int:pk>/', accounts.decide_email_request),
+
+    path('api/v1/announcements/', site.announcements),
+    path('api/v1/announcements/<int:pk>/', site.announcement_detail),
+    path('api/v1/site/', site.site_setup),
 
     # Users (admin only)
     path('api/v1/', include(router.urls)),

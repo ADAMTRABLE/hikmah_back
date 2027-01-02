@@ -50,7 +50,6 @@ class Series(TimeStamp):
 
 # The genres of Hikmah Inkwell, shared by the whole library
 LIBRARY_CATEGORY_CHOICES = tuple((g, g) for g in (
-    'Quran',
     'Theology & Philosophy',
     'Seerah & Strategy',
     'Spirituality & Growth',

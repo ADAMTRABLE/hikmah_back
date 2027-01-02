@@ -1,49 +1,63 @@
-from core.permissions import IsAdminOrReadOnly, AuthReadAdminWrite, PostAnyoneReadAdmin, PostUserReadAdmin
-from django.shortcuts import render
-
-# Create your views here.
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
-from rest_framework import status
-from .models import QuranTafseer
-from .serializers import QuranTafseerSerializer
+
+from core.permissions import IsAdminOrReadOnly
+from subscription.access import is_subscription_enforced
+
+from .models import TafsirResource
+from .serializers import TafsirSerializer
+
+
+def has_tafsir_access(user):
+    if not is_subscription_enforced():
+        return True
+    if not user.is_authenticated:
+        return False
+    if user.is_staff:
+        return True
+    return user.subscriptions.filter(status='completed', end_datetime__gt=timezone.now(),
+                                     package__regex=r'^(premium|advanced)').exists()
+
+
+def outgoing(request, rows):
+    data = TafsirSerializer(rows, many=True, context={'request': request}).data
+    allowed = has_tafsir_access(request.user)
+    for item in data:
+        item['is_locked'] = not allowed
+        if not allowed:
+            item.update(body='', url='', file=None)
+    return data
 
 
 @api_view(['GET', 'POST'])
-@permission_classes([AuthReadAdminWrite])
-def quran_tafseer_list_create(request):
-    if request.method == 'GET':
-        tafseers = QuranTafseer.objects.all()
-        serializer = QuranTafseerSerializer(tafseers, many=True)
-        return Response(serializer.data)
-    
-    elif request.method == 'POST':
-        serializer = QuranTafseerSerializer(data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+@permission_classes([IsAdminOrReadOnly])
+def resource_list(request):
+    if request.method == 'POST':
+        serializer = TafsirSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=201)
+    rows = TafsirResource.objects.all()
+    if not request.user.is_staff:
+        rows = rows.filter(is_published=True)
+    surah, ayah = request.query_params.get('surah'), request.query_params.get('ayah')
+    if surah and surah.isdigit():
+        rows = rows.filter(surah=surah)
+    if ayah and ayah.isdigit():
+        rows = rows.filter(ayah=ayah)
+    return Response(outgoing(request, rows))
 
 
-@api_view(['GET', 'PUT', 'DELETE'])
-@permission_classes([AuthReadAdminWrite])
-def quran_tafseer_detail(request, pk):
-    try:
-        tafseer = QuranTafseer.objects.get(pk=pk)
-    except QuranTafseer.DoesNotExist:
-        return Response({"error": "Tafseer not found"}, status=status.HTTP_404_NOT_FOUND)
-
-    if request.method == 'GET':
-        serializer = QuranTafseerSerializer(tafseer)
-        return Response(serializer.data)
-    
-    elif request.method == 'PUT':
-        serializer = QuranTafseerSerializer(tafseer, data=request.data)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-    
-    elif request.method == 'DELETE':
-        tafseer.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+@api_view(['PATCH', 'DELETE'])
+@permission_classes([IsAdminOrReadOnly])
+def resource_detail(request, pk):
+    item = get_object_or_404(TafsirResource, pk=pk)
+    if request.method == 'DELETE':
+        item.delete()
+        return Response(status=204)
+    serializer = TafsirSerializer(item, data=request.data, partial=True)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data)

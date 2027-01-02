@@ -5,7 +5,7 @@ from .models import (
     Enrollment, LessonProgress,
     Question, Choice, AssessmentAttempt, AttemptAnswer,
 )
-from subscription.access import resource_is_locked
+from .access import lock_reason, topic_locked
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -29,8 +29,7 @@ class SubTopicResourceSerializer(serializers.ModelSerializer):
         read_only_fields = ['id']
 
     def get_is_locked(self, obj):
-        request = self.context.get('request')
-        return resource_is_locked(request) if request else False
+        return topic_locked(obj.subtopic.topic, self.context.get('request'))
 
     def to_representation(self, instance):
         # `url` stays a normal writable field (so admin create/update still works) —
@@ -46,8 +45,16 @@ class SubTopicSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SubTopic
-        fields = ['id', 'topic', 'title', 'description', 'position', 'resources']
+        fields = ['id', 'topic', 'title', 'description', 'notes', 'position', 'resources']
         read_only_fields = ['id']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['lock_reason'] = lock_reason(instance.topic, self.context.get('request'))
+        data['is_locked'] = data['lock_reason'] is not None
+        if data['is_locked']:
+            data['notes'] = ''
+        return data
 
 
 class TopicSerializer(serializers.ModelSerializer):
@@ -64,10 +71,26 @@ class CourseSerializer(serializers.ModelSerializer):
     category_name = serializers.SerializerMethodField()
     category_slug = serializers.SerializerMethodField()
     topics = TopicSerializer(many=True, read_only=True)
+    average_rating = serializers.SerializerMethodField()
+    rating_count = serializers.SerializerMethodField()
+    my_rating = serializers.SerializerMethodField()
+
+    def get_average_rating(self, obj):
+        stars = [r.stars for r in obj.ratings.all()]
+        return round(sum(stars) / len(stars), 1) if stars else None
+
+    def get_rating_count(self, obj):
+        return len(obj.ratings.all())
+
+    def get_my_rating(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        return next((r.stars for r in obj.ratings.all() if user and r.user_id == user.id), None)
 
     class Meta:
         model = Course
         fields = [
+            'is_paid', 'free_topics', 'average_rating', 'rating_count', 'my_rating',
             'id', 'title', 'category', 'category_name', 'category_slug',
             'description', 'long_description', 'duration', 'rating',
             'icon', 'tag', 'cover_image', 'instructor', 'instructor_name',
@@ -250,13 +273,18 @@ class QuestionTakeSerializer(serializers.ModelSerializer):
 
 class AssessmentAttemptSerializer(serializers.ModelSerializer):
     assessment_name = serializers.CharField(source='assessment.name', read_only=True)
+    is_module_test = serializers.SerializerMethodField()
+    course_id = serializers.IntegerField(source='assessment.course_id', read_only=True)
+
+    def get_is_module_test(self, obj):
+        return obj.assessment.topic_id is not None
     user_name = serializers.SerializerMethodField()
 
     class Meta:
         model = AssessmentAttempt
         fields = [
             'id', 'user', 'user_name', 'assessment', 'assessment_name', 'attempt_number', 'status',
-            'started_at', 'submitted_at', 'score', 'max_score', 'percentage', 'passed',
+            'started_at', 'submitted_at', 'score', 'max_score', 'percentage', 'passed', 'is_module_test', 'course_id',
         ]
         read_only_fields = fields
 

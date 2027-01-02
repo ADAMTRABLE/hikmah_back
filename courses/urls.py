@@ -1,8 +1,13 @@
 # urls.py
 from django.urls import path
-from . import views
+from . import certificates, discussion, views
 
 urlpatterns = [
+    path('api/v1/courses/<int:course_id>/certificate/', certificates.claim),
+    path('api/v1/certificates/<str:number>/', certificates.verify),
+    path('api/v1/courses/comments/<int:pk>/', certificates.delete_comment),
+    path('api/v1/courses/subtopics/<int:subtopic_id>/comments/', discussion.comments),
+    path('api/v1/courses/<int:course_id>/rate/', discussion.rate),
     # Course URLs
     path('api/v1/courses/', views.course_list),
     path('api/v1/courses/<int:pk>/', views.course_detail),

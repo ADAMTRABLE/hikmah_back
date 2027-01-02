@@ -1,7 +1,8 @@
 from django.urls import path
-from .views import quran_tafseer_list_create, quran_tafseer_detail
+
+from .views import resource_detail, resource_list
 
 urlpatterns = [
-    path('api/v1/tafseer/', quran_tafseer_list_create, name='tafseer-list-create'),
-    path('api/v1/tafseer/<str:pk>/', quran_tafseer_detail, name='tafseer-detail'),
+    path('api/v1/tafsir/', resource_list),
+    path('api/v1/tafsir/<int:pk>/', resource_detail),
 ]

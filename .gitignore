@@ -4,8 +4,6 @@ __pycache__/
 *$py.class
 
 # Django migration files (optional — include them only after initial commit)
-**/migrations/
-!*/migrations/__init__.py
 
 # SQLite database
 *.sqlite3

@@ -63,6 +63,9 @@ class Course(TimeStamp):
     icon = models.CharField(max_length=50, blank=True, default='book-quran')
     tag = models.CharField(max_length=20, blank=True)
     cover_image = models.ImageField(upload_to='course_covers/', blank=True, null=True)
+    is_paid = models.BooleanField(default=True)
+    # Counting from the first topic, how many a non-subscriber may open. Everything after is locked.
+    free_topics = models.PositiveIntegerField(default=0)
 
     def __str__(self):
         return f"{self.title}"
@@ -91,6 +94,7 @@ class SubTopic(TimeStamp):
     topic = models.ForeignKey(Topic, on_delete=models.CASCADE, related_name='subtopics')
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    notes = models.TextField(blank=True)   # fills the reading screen when there is no video
     position = models.PositiveIntegerField(default=1)
 
     class Meta:
@@ -126,7 +130,7 @@ class Assessment(TimeStamp):
     name = models.CharField(max_length=100)
     assessment_type = models.CharField(max_length=10, choices=ASSESSMENT_TYPE_CHOICES)
     # Percentage (0-100) a student must reach on the computed score to pass.
-    passmark = models.FloatField()
+    passmark = models.FloatField(default=0)   # only the final exam (no topic) uses it
     time_limit_minutes = models.PositiveIntegerField(null=True, blank=True, help_text="Blank = untimed")
     max_attempts = models.PositiveIntegerField(null=True, blank=True, help_text="Blank = unlimited attempts")
     shuffle_questions = models.BooleanField(default=False)
@@ -298,6 +302,8 @@ class AssessmentAttempt(TimeStamp):
         self.percentage = percentage
         self.passed = percentage >= self.assessment.passmark
         self.status = self.STATUS_SUBMITTED
+        if self.assessment.topic_id:  # module tests have no pass mark: taking them is enough
+            self.passed = True
         self.submitted_at = timezone.now()
         self.save(update_fields=['score', 'max_score', 'percentage', 'passed', 'status', 'submitted_at'])
 
@@ -327,3 +333,30 @@ class AttemptAnswer(TimeStamp):
 
     def selected_choice_ids(self):
         return set(self.selected_choices.values_list('id', flat=True))
+
+class LessonComment(TimeStamp):
+    subtopic = models.ForeignKey(SubTopic, on_delete=models.CASCADE, related_name='comments')
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
+    parent = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies')
+    text = models.TextField(max_length=2000)
+
+    class Meta:
+        ordering = ['created_at']
+
+
+class CourseRating(TimeStamp):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name='ratings')
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
+    stars = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['course', 'user'], name='one_rating_per_student')]
+
+
+class Certificate(TimeStamp):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+    user = models.ForeignKey(CustomUser, on_delete=models.CASCADE)
+    number = models.CharField(max_length=20, unique=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['course', 'user'], name='one_certificate_per_course')]

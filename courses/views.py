@@ -1,3 +1,4 @@
+from .access import lock_reason, topic_locked
 from subscription.limits import course_limit_reached
 from core.permissions import IsAdminOrReadOnly, AuthReadAdminWrite, PostAnyoneReadAdmin, PostUserReadAdmin
 
@@ -30,7 +31,7 @@ def course_list(request):
     if request.method == 'GET':
         category = request.query_params.get('category')
         # Load the whole tree in a few queries instead of one per topic and lesson
-        courses = Course.objects.select_related('instructor', 'category').prefetch_related('topics__subtopics__resources')
+        courses = Course.objects.select_related('instructor', 'category').prefetch_related('topics__subtopics__resources', 'ratings')
         if category:
             courses = courses.filter(category=category)
         serializer = CourseSerializer(courses, many=True, context={'request': request})
@@ -47,7 +48,7 @@ def course_list(request):
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
 @permission_classes([IsAdminOrReadOnly])
 def course_detail(request, pk):
-    course = get_object_or_404(Course, pk=pk)
+    course = get_object_or_404(Course.objects.prefetch_related('topics__subtopics__resources', 'ratings'), pk=pk)
     
     if request.method == 'GET':
         serializer = CourseSerializer(course, context={'request': request})
@@ -455,6 +456,8 @@ def mark_lesson_progress(request, subtopic_id):
     subtopic = get_object_or_404(SubTopic, pk=subtopic_id)
 
     if request.method == 'POST':
+        if lock_reason(subtopic.topic, request) == 'test':
+            return Response({'detail': 'This lesson is locked.'}, status=status.HTTP_403_FORBIDDEN)
         progress, created = LessonProgress.objects.get_or_create(user=request.user, subtopic=subtopic)
         # Enrolling implicitly the first time a student completes a lesson in a course they weren't tracked in
         Enrollment.objects.get_or_create(user=request.user, course=subtopic.topic.course)
@@ -621,6 +624,11 @@ def question_bulk_import(request, assessment_id):
 def start_attempt(request, assessment_id):
     """Starts a new attempt at an assessment, enforcing max_attempts if set."""
     assessment = get_object_or_404(Assessment, pk=assessment_id)
+
+    topics = [assessment.topic] if assessment.topic else list(assessment.course.topics.all())
+    if not request.user.is_staff and any(topic_locked(t, request) for t in topics):
+        return Response({'error': 'Finish the earlier module tests, or subscribe, before taking this.'},
+                        status=status.HTTP_403_FORBIDDEN)
 
     previous_attempts = AssessmentAttempt.objects.filter(user=request.user, assessment=assessment)
     if assessment.max_attempts and previous_attempts.count() >= assessment.max_attempts:
